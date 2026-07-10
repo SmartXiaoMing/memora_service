@@ -1,0 +1,117 @@
+# VoiceThink API 配置文件
+server:
+  port: 8080
+  servlet:
+    context-path: /
+    encoding:
+      charset: UTF-8
+      enabled: true
+      force: true
+    session:
+      timeout: 30m
+      multipart:
+        max-file-size: 100MB
+        max-request-size: 100MB
+        enabled: true
+  tomcat:
+    connection-timeout: 600000
+    keep-alive-timeout: 600000
+
+spring:
+  log:
+    dir: ./log/
+  application:
+    name: voicethink-api
+  config:
+    import: optional:file:./application-local.yml
+  servlet:
+    multipart:
+      max-file-size: 100MB
+      max-request-size: 100MB
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: ${DB_URL:jdbc:mysql://localhost:3306/memora?useUnicode=true&characterEncoding=utf-8&useSSL=false}
+    username: ${DB_USERNAME:}
+    password: ${DB_PASSWORD:}
+  
+  # JSON配置
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: GMT+8
+    default-property-inclusion: non_null
+    serialization:
+      write-dates-as-timestamps: false
+      indent-output: true
+  # 数据验证配置
+  mvc:
+    throw-exception-if-no-handler-found: true
+    servlet:
+      path: /
+    async:
+      request-timeout: 600000  # 10分钟
+  resources.static-locations: classpath:/static
+
+# 应用自定义配置
+app:
+  audio:
+    base-dir: data/audio
+    archive-dir: data/audio_archived
+    # 设备信息 API 与 token 请在 application-local.yml 中配置
+    # device-info-api-url: https://example.com/api/device/info
+    # device-list-api-url: https://example.com/api/device/list
+    # server-token: ${SERVER_TOKEN:}
+    # midun-idc-token: ${MIDUN_IDC_TOKEN:}
+    # 设备-用户映射请在 application-local.yml 中配置（参见 application-local.yml.example）
+    device-user-map: {}
+
+  log:
+    base-dir: data/logs
+    merge-enabled: true
+    merged-file-name: combined.log
+    keep-original-file: true
+    preview-lines: 20
+    detail-lines: 200
+    max-detail-lines: 2000
+  api:
+    token: ${API_TOKEN:}
+  features:
+    audio-status-enabled: true
+
+  gemini:
+    enabled: true
+    mock-enabled: false
+    # 统一使用 Mify API Key 访问 Gemini（vertex_ai）
+    api-key: ${MIFY_API_KEY:${GEMINI_API_KEY:}}
+    base-url: ${MIFY_BASE_URL:${GEMINI_BASE_URL:http://model.mify.ai.srv/v1}}
+    model: gemini-2.5-pro
+    provider-header: vertex_ai
+    timeout-ms: 600000
+
+  mify:
+    api-key: ${MIFY_API_KEY:}
+    base-url: ${MIFY_BASE_URL:http://model.mify.ai.srv/v1}
+
+  transcript:
+    enabled: true
+    base-dir: data/transcripts
+    pending-dir: data/transcript_pending
+    merged-dir: data/transcript_merged
+    auto-process-on-upload: true
+    max-workers: 2
+    # 单文件 >= 8 分钟立即转写；否则凑批接近 10 分钟
+    immediate-transcribe-sec: 480
+    target-batch-sec: 600
+    min-batch-sec: 540
+    idle-flush-sec: 300
+    idle-check-interval-ms: 60000
+
+
+# 应用信息
+info:
+  app:
+    name: VoiceThink API
+    description: VoiceThink API服务
+    version: 1.0.0
+    encoding: UTF-8
+    java:
+      version: 17

@@ -1,0 +1,9 @@
+target/
+log/
+data/
+.idea/
+*.iml
+application-local.yml
+.env
+test_audio.wav
+*.log

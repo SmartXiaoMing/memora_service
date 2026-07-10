@@ -1,0 +1,46 @@
+# VoiceThink API 配置文件
+server:
+  port: 8080
+  servlet:
+    context-path: /
+    encoding:
+      charset: UTF-8
+      enabled: true
+      force: true
+
+spring:
+  log:
+    dir: /home/work/log/voicethink-api/
+  application:
+    name: voicethink-api
+  
+  # JSON配置
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: GMT+8
+    default-property-inclusion: non_null
+    serialization:
+      write-dates-as-timestamps: false
+      indent-output: true
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: ${DB_URL:}
+    username: ${DB_USERNAME:}
+    password: ${DB_PASSWORD:}
+  
+  # 数据验证配置
+  mvc:
+    throw-exception-if-no-handler-found: true
+    servlet:
+      path: /
+  resources.static-locations: classpath:/static
+
+# 应用信息
+info:
+  app:
+    name: VoiceThink API
+    description: VoiceThink API服务
+    version: 1.0.0
+    encoding: UTF-8
+    java:
+      version: 17

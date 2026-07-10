@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>逐字稿管理</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f0f2f5;
+            padding: 20px;
+            color: #333;
+        }
+        .container { max-width: 1200px; margin: 0 auto; }
+        header {
+            background: #fff;
+            padding: 20px 24px;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,.1);
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        h1 { font-size: 22px; }
+        .btn {
+            background: #1677ff;
+            color: #fff;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .btn:hover { background: #0958d9; }
+        .btn-sm { padding: 4px 10px; font-size: 12px; }
+        .btn-danger { background: #ff4d4f; }
+        table {
+            width: 100%;
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,.1);
+            border-collapse: collapse;
+            overflow: hidden;
+        }
+        th, td {
+            padding: 12px 16px;
+            text-align: left;
+            border-bottom: 1px solid #f0f0f0;
+            font-size: 14px;
+        }
+        th { background: #fafafa; font-weight: 600; }
+        tr:hover { background: #fafafa; }
+        .status {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        .status-PENDING { background: #fff7e6; color: #d46b08; }
+        .status-PROCESSING { background: #e6f4ff; color: #1677ff; }
+        .status-COMPLETED { background: #f6ffed; color: #389e0d; }
+        .status-FAILED { background: #fff2f0; color: #cf1322; }
+        .detail-panel {
+            display: none;
+            margin-top: 20px;
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,.1);
+            padding: 20px 24px;
+        }
+        .detail-panel.active { display: block; }
+        .detail-panel h2 { font-size: 18px; margin-bottom: 12px; }
+        .meta { color: #666; font-size: 13px; margin-bottom: 16px; }
+        .transcript-line {
+            padding: 8px 0;
+            border-bottom: 1px solid #f5f5f5;
+            line-height: 1.6;
+            font-size: 14px;
+        }
+        .transcript-line .time { color: #1677ff; font-weight: 500; margin-right: 8px; }
+        .transcript-line .speaker { color: #722ed1; font-weight: 500; margin-right: 8px; }
+        .empty { text-align: center; padding: 40px; color: #999; }
+        .error-msg { color: #cf1322; font-size: 13px; margin-top: 8px; }
+        #tokenInput {
+            padding: 6px 10px;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            width: 260px;
+            font-size: 13px;
+        }
+        .toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <div>
+                <h1>逐字稿管理</h1>
+                <p style="color:#666;font-size:13px;margin-top:4px;">设备上传录音后自动转写，可在此查看结果</p>
+            </div>
+            <div class="toolbar">
+                <input type="text" id="tokenInput" placeholder="X-API-Token（可选）">
+                <button class="btn" onclick="loadList()">刷新</button>
+                <a href="/audio-status" style="font-size:13px;color:#1677ff;">录音状态</a>
+            </div>
+        </header>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>用户</th>
+                    <th>设备 ID</th>
+                    <th>音频文件</th>
+                    <th>状态</th>
+                    <th>句数</th>
+                    <th>创建时间</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody id="jobTable">
+                <tr><td colspan="7" class="empty">加载中...</td></tr>
+            </tbody>
+        </table>
+
+        <div id="detailPanel" class="detail-panel">
+            <h2 id="detailTitle">逐字稿详情</h2>
+            <div class="meta" id="detailMeta"></div>
+            <div id="transcriptContent"></div>
+            <div class="error-msg" id="detailError"></div>
+        </div>
+    </div>
+
+    <script>
+        function apiHeaders() {
+            const token = document.getElementById('tokenInput').value.trim();
+            const h = { 'Accept': 'application/json' };
+            if (token) h['X-API-Token'] = token;
+            return h;
+        }
+
+        function formatTime(iso) {
+            if (!iso) return '-';
+            return iso.replace('T', ' ').substring(0, 19);
+        }
+
+        function formatSec(sec) {
+            if (sec == null) return '00:00';
+            const s = Math.floor(sec);
+            return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+        }
+
+        async function loadList() {
+            const tbody = document.getElementById('jobTable');
+            tbody.innerHTML = '<tr><td colspan="7" class="empty">加载中...</td></tr>';
+            try {
+                const resp = await fetch('/transcripts/api/all', { headers: apiHeaders() });
+                const json = await resp.json();
+                if (json.code !== 200) {
+                    tbody.innerHTML = '<tr><td colspan="7" class="empty">加载失败: ' + (json.msg || json.message) + '</td></tr>';
+                    return;
+                }
+                const jobs = json.data || [];
+                if (jobs.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="7" class="empty">暂无转写任务</td></tr>';
+                    return;
+                }
+                tbody.innerHTML = jobs.map(j => `
+                    <tr>
+                        <td>${j.userName || j.userId || '-'}</td>
+                        <td><code>${j.deviceId}</code></td>
+                        <td>${j.audioFileName || '-'}${j.merged ? ' <span style="color:#1677ff;font-size:11px;">(合并' + (j.sourceFileNames ? j.sourceFileNames.length : 0) + '段)</span>' : ''}</td>
+                        <td><span class="status status-${j.status}">${j.status}</span></td>
+                        <td>${j.utteranceCount || 0}</td>
+                        <td>${formatTime(j.createdAt)}</td>
+                        <td>
+                            <button class="btn btn-sm" onclick="viewDetail('${j.jobId}')">查看</button>
+                            ${j.status === 'FAILED' ? `<button class="btn btn-sm btn-danger" onclick="retryJob('${j.jobId}')">重试</button>` : ''}
+                        </td>
+                    </tr>
+                `).join('');
+            } catch (e) {
+                tbody.innerHTML = '<tr><td colspan="7" class="empty">请求失败: ' + e.message + '</td></tr>';
+            }
+        }
+
+        async function viewDetail(jobId) {
+            const panel = document.getElementById('detailPanel');
+            const content = document.getElementById('transcriptContent');
+            const meta = document.getElementById('detailMeta');
+            const errEl = document.getElementById('detailError');
+            panel.classList.add('active');
+            content.innerHTML = '<div class="empty">加载中...</div>';
+            errEl.textContent = '';
+            try {
+                const resp = await fetch('/transcripts/api/job/' + encodeURIComponent(jobId), { headers: apiHeaders() });
+                const json = await resp.json();
+                if (json.code !== 200) {
+                    content.innerHTML = '';
+                    errEl.textContent = json.msg || json.message || '加载失败';
+                    return;
+                }
+                const d = json.data;
+                document.getElementById('detailTitle').textContent = d.audioFileName || jobId;
+                meta.innerHTML = `设备: <code>${d.deviceId}</code> | 用户: ${d.userName || d.userId} | 状态: ${d.status}`
+                    + (d.sourceFileNames && d.sourceFileNames.length ? ` | 源文件: ${d.sourceFileNames.join(', ')}` : '')
+                    + ` | 完成: ${formatTime(d.completedAt)}`;
+                if (d.errorMessage) errEl.textContent = d.errorMessage;
+                const lines = d.transcript || [];
+                if (lines.length === 0) {
+                    content.innerHTML = '<div class="empty">暂无逐字稿内容</div>';
+                } else {
+                    content.innerHTML = lines.map(u => `
+                        <div class="transcript-line">
+                            <span class="time">[${formatSec(u.startSec)}]</span>
+                            <span class="speaker">${u.speaker || '?'}:</span>
+                            ${u.text || ''}
+                        </div>
+                    `).join('');
+                }
+            } catch (e) {
+                content.innerHTML = '';
+                errEl.textContent = e.message;
+            }
+        }
+
+        async function retryJob(jobId) {
+            if (!confirm('确认重试转写？')) return;
+            try {
+                const resp = await fetch('/transcripts/api/job/' + encodeURIComponent(jobId) + '/retry', {
+                    method: 'POST',
+                    headers: apiHeaders()
+                });
+                const json = await resp.json();
+                alert(json.msg || json.message || '已提交');
+                loadList();
+            } catch (e) {
+                alert('重试失败: ' + e.message);
+            }
+        }
+
+        loadList();
+        setInterval(loadList, 15000);
+    </script>
+</body>
+
+</html>

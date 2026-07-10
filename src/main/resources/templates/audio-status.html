@@ -1,0 +1,2148 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>录音上传状态监控</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: white;
+            padding: 25px 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            color: #333;
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .header-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .stats-summary {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .stat-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .stat-value {
+            color: #333;
+            font-weight: bold;
+            font-size: 18px;
+        }
+
+        .refresh-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: transform 0.2s;
+        }
+
+        .refresh-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .refresh-btn:active {
+            transform: translateY(0);
+        }
+
+        .filter-section {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 2px solid #f0f0f0;
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .search-box {
+            flex: 1;
+            min-width: 250px;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.2s;
+        }
+
+        .search-box input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .filter-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            padding: 8px 16px;
+            border: 2px solid #e0e0e0;
+            background: white;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        .filter-btn:hover {
+            border-color: #667eea;
+            color: #667eea;
+        }
+
+        .filter-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-color: transparent;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: white;
+            font-size: 18px;
+        }
+
+        .user-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            transition: transform 0.2s, box-shadow 0.2s;
+            display: block;
+        }
+
+        .user-card.hidden {
+            display: none;
+        }
+
+        .user-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.15);
+        }
+
+        .user-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .user-id {
+            font-size: 20px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .user-stats {
+            display: flex;
+            gap: 25px;
+            flex-wrap: wrap;
+        }
+
+        .stat-box {
+            text-align: center;
+            padding: 12px 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .stat-box .label {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .stat-box .value {
+            font-size: 22px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .stat-box.total .value {
+            color: #667eea;
+        }
+
+        .stat-box.archived .value {
+            color: #10b981;
+        }
+
+        .stat-box.not-archived .value {
+            color: #f59e0b;
+        }
+
+        .data-sections {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 24px;
+            margin-top: 24px;
+        }
+
+        .data-column {
+            display: flex;
+        }
+
+        .files-section {
+            flex: 1;
+            background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+            border-radius: 16px;
+            padding: 22px;
+            border: 1px solid #e5e7eb;
+            box-shadow: 0 12px 30px rgba(15, 23, 42, 0.06);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .files-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .files-title {
+            font-size: 16px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .files-empty-tag {
+            font-size: 12px;
+            color: #9ca3af;
+        }
+
+        .toggle-files {
+            background: #f0f0f0;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            color: #666;
+            transition: background 0.2s;
+        }
+
+        .toggle-files:hover {
+            background: #e0e0e0;
+        }
+
+        .files-list {
+            display: none;
+            overflow-x: auto;
+        }
+
+        .files-list.show {
+            display: block;
+        }
+
+        .files-list table {
+            width: 100%;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+
+        thead {
+            background: #f8f9fa;
+        }
+
+        th {
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            color: #666;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        tbody tr:hover {
+            background: #f8f9fa;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-archived {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .status-uploaded {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .logs-section {
+            flex: 1;
+            margin: 0;
+            background: linear-gradient(135deg, #f9fafb 0%, #ffffff 100%);
+            border-radius: 16px;
+            padding: 22px;
+            border: 1px solid #e5e7eb;
+            box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+        }
+
+        .logs-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 14px;
+        }
+
+        .logs-info {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .logs-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1e293b;
+        }
+
+        .log-summary {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .log-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 12px;
+            border-radius: 999px;
+            font-size: 12px;
+            background: rgba(99, 102, 241, 0.1);
+            color: #4c51bf;
+        }
+
+        .log-chip.warning {
+            background: rgba(249, 115, 22, 0.12);
+            color: #c05621;
+        }
+
+        .logs-actions {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .log-btn {
+            border: none;
+            padding: 8px 16px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+            transition: transform 0.2s, box-shadow 0.2s;
+            color: #fff;
+            background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+            box-shadow: 0 8px 20px rgba(99, 102, 241, 0.3);
+        }
+
+        .log-btn.secondary {
+            background: linear-gradient(135deg, #22d3ee 0%, #0ea5e9 100%);
+            box-shadow: 0 8px 20px rgba(14, 165, 233, 0.25);
+        }
+
+        .log-btn.ghost {
+            background: rgba(99, 102, 241, 0.08);
+            color: #4c51bf;
+            box-shadow: none;
+        }
+
+        .log-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 24px rgba(99, 102, 241, 0.35);
+        }
+
+        .log-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: none !important;
+        }
+
+        .log-preview {
+            margin-top: 16px;
+            display: none;
+            max-height: 360px;
+            overflow: hidden;
+            border-radius: 12px;
+            border: 1px solid rgba(15, 23, 42, 0.25);
+            background: #0f172a;
+            color: #e2e8f0;
+            font-family: "JetBrains Mono", "Fira Code", "Menlo", "Consolas", monospace;
+            font-size: 12px;
+        }
+
+        .log-preview.show {
+            display: block;
+        }
+
+        .log-scroll {
+            max-height: 360px;
+            overflow: auto;
+        }
+
+        .log-lines {
+            padding: 18px;
+        }
+
+        .log-line {
+            display: grid;
+            grid-template-columns: 56px 1fr;
+            gap: 16px;
+            padding: 4px 12px;
+            border-radius: 6px;
+            transition: background 0.2s;
+        }
+
+        .log-line:nth-child(even):not(.warn):not(.error) {
+            background: rgba(148, 163, 184, 0.06);
+        }
+
+        .log-line:hover {
+            background: rgba(59, 130, 246, 0.12);
+        }
+
+        .log-line.warn {
+            background: rgba(250, 204, 21, 0.16);
+            border-left: 3px solid rgba(217, 119, 6, 0.85);
+        }
+
+        .log-line.error {
+            background: rgba(248, 113, 113, 0.16);
+            border-left: 3px solid rgba(220, 38, 38, 0.85);
+        }
+
+        .log-line-no {
+            text-align: right;
+            color: #94a3b8;
+        }
+
+        .log-line-text {
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .log-empty {
+            padding: 40px;
+            text-align: center;
+            color: #cbd5f5;
+        }
+
+        .log-loading {
+            padding: 24px;
+            text-align: center;
+            color: #94a3b8;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+
+        .error-message {
+            background: #fee;
+            color: #c00;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .spin {
+            animation: spin 1s linear infinite;
+        }
+
+        .no-results {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .weekly-stats-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .weekly-stats-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .weekly-stats-header h2 {
+            color: #333;
+            font-size: 20px;
+            margin: 0;
+        }
+
+        .weekly-stats-content {
+            display: none;
+            overflow-x: auto;
+        }
+
+        .weekly-stats-content.show {
+            display: block;
+        }
+
+        .weekly-stats-table {
+            width: 100%;
+            min-width: 600px;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        .weekly-stats-table th {
+            background: #f8f9fa;
+            padding: 12px;
+            text-align: center;
+            font-weight: 600;
+            color: #666;
+            border: 1px solid #e0e0e0;
+            white-space: nowrap;
+        }
+
+        .weekly-stats-table th:first-child {
+            text-align: left;
+            position: sticky;
+            left: 0;
+            z-index: 2;
+            background: #f8f9fa;
+        }
+
+        .weekly-stats-table td {
+            padding: 12px;
+            border: 1px solid #f0f0f0;
+            text-align: center;
+        }
+
+        .weekly-stats-table tbody tr:hover {
+            background: #f8f9fa;
+        }
+
+        .weekly-stats-table .user-cell {
+            font-weight: 600;
+            color: #333;
+            background: #f8f9fa;
+            position: sticky;
+            left: 0;
+            z-index: 1;
+            text-align: left;
+            min-width: 150px;
+        }
+
+        .weekly-stats-table tbody tr:hover .user-cell {
+            background: #e9ecef;
+        }
+
+        .weekly-stats-table .duration-cell {
+            color: #667eea;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .weekly-stats-content.show {
+            display: block;
+        }
+
+        .weekly-stats-header {
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .weekly-stats-header:hover {
+            opacity: 0.8;
+        }
+
+        .weekly-stats-header .expand-icon {
+            display: inline-block;
+            transition: transform 0.3s;
+            margin-right: 8px;
+        }
+
+        .weekly-stats-header.expanded .expand-icon {
+            transform: rotate(90deg);
+        }
+
+        .weekly-stats-table .user-cell {
+            font-weight: 600;
+            color: #333;
+            background: #f8f9fa;
+            position: sticky;
+            left: 0;
+            z-index: 1;
+        }
+
+        /* 数据一致性监控样式 */
+        .monitoring-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .monitoring-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f0f0f0;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .monitoring-header:hover {
+            opacity: 0.8;
+        }
+
+        .monitoring-header h2 {
+            color: #333;
+            font-size: 20px;
+            margin: 0;
+        }
+
+        .monitoring-header .expand-icon {
+            display: inline-block;
+            transition: transform 0.3s;
+            margin-right: 8px;
+        }
+
+        .monitoring-header.expanded .expand-icon {
+            transform: rotate(90deg);
+        }
+
+        .monitoring-content {
+            display: none;
+        }
+
+        .monitoring-content.show {
+            display: block;
+        }
+
+        .monitoring-controls {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .date-range-picker {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .date-range-picker label {
+            font-size: 14px;
+            color: #666;
+        }
+
+        .date-range-picker input[type="date"] {
+            padding: 8px 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .date-range-picker input[type="date"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .monitoring-table-container {
+            overflow-x: auto;
+        }
+
+        .monitoring-table {
+            width: 100%;
+            min-width: 600px;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        .monitoring-table th {
+            background: #f8f9fa;
+            padding: 12px;
+            text-align: center;
+            font-weight: 600;
+            color: #666;
+            border: 1px solid #e0e0e0;
+            white-space: nowrap;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .monitoring-table th:first-child {
+            text-align: left;
+            position: sticky;
+            left: 0;
+            z-index: 2;
+            background: #f8f9fa;
+        }
+
+        .monitoring-table th:hover {
+            background: #e9ecef;
+        }
+
+        .monitoring-table td {
+            padding: 12px;
+            border: 1px solid #f0f0f0;
+            text-align: center;
+            font-size: 14px;
+        }
+
+        .monitoring-table td:first-child {
+            text-align: left;
+            position: sticky;
+            left: 0;
+            z-index: 1;
+            background: white;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .monitoring-table tbody tr:hover {
+            background: #f8f9fa;
+        }
+
+        .monitoring-table tbody tr:hover td:first-child {
+            background: #e9ecef;
+        }
+
+        .monitoring-table tbody tr.issue-row {
+            background: #fff5f5;
+        }
+
+        .monitoring-table tbody tr.issue-row:hover {
+            background: #ffe5e5;
+        }
+
+        .monitoring-table tbody tr.issue-row td:first-child {
+            background: #fff5f5;
+        }
+
+        .monitoring-table tbody tr.issue-row:hover td:first-child {
+            background: #ffe5e5;
+        }
+
+        .monitoring-table .warning {
+            color: #dc2626;
+            font-weight: 600;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-badge.success {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .status-badge.error {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .status-badge.warning {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        @media (max-width: 768px) {
+            .header-info {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .filter-section {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .search-box {
+                width: 100%;
+            }
+
+            .filter-buttons {
+                width: 100%;
+                justify-content: space-between;
+            }
+
+            .user-stats {
+                flex-direction: column;
+                gap: 10px;
+            }
+
+            .stat-box {
+                width: 100%;
+            }
+
+            table {
+                font-size: 12px;
+            }
+
+            th,
+            td {
+                padding: 8px;
+            }
+
+            .logs-actions {
+                width: 100%;
+                justify-content: flex-start;
+            }
+
+            .log-preview {
+                font-size: 11px;
+            }
+
+            .data-sections {
+                grid-template-columns: 1fr;
+            }
+
+            .data-column {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1>🎙️ 录音上传状态监控</h1>
+            <div class="header-info">
+                <div class="stats-summary">
+                    <div class="stat-item">
+                        <span class="stat-label">总用户数:</span>
+                        <span class="stat-value" id="totalUsers">-</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">总录音数:</span>
+                        <span class="stat-value" id="totalAudios">-</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">已归档:</span>
+                        <span class="stat-value" id="totalArchived" style="color: #10b981;">-</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">总大小:</span>
+                        <span class="stat-value" id="totalSize">-</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">总录音时长:</span>
+                        <span class="stat-value" id="totalRecordingDuration">-</span>
+                    </div>
+                </div>
+                <input type="text" id="tokenInput" placeholder="X-API-Token（可选）"
+                    style="padding:8px 12px;border:1px solid #d1d5db;border-radius:6px;font-size:14px;width:220px;">
+                <button class="refresh-btn" onclick="loadData()">
+                    <span id="refreshIcon">🔄</span>
+                    <span>刷新数据</span>
+                </button>
+                <a href="/transcripts" style="margin-left:12px;color:#667eea;font-size:14px;text-decoration:none;">逐字稿管理 →</a>
+            </div>
+
+            <!-- 搜索和筛选区域 -->
+            <div class="filter-section">
+                <div class="search-box">
+                    <input type="text" id="searchInput" placeholder="🔍 搜索用户名、邮箱或设备ID..." onkeyup="filterUsers()">
+                </div>
+                <div class="filter-buttons">
+                    <button class="filter-btn active" onclick="filterByStatus('all')">全部</button>
+                    <button class="filter-btn" onclick="filterByStatus('hasArchived')">有已归档</button>
+                    <button class="filter-btn" onclick="filterByStatus('notArchived')">未完全归档</button>
+                    <button class="filter-btn" onclick="filterByStatus('noFiles')">无录音</button>
+                </div>
+            </div>
+        </header>
+
+        <!-- 用量统计区域（过去7天） -->
+        <div class="weekly-stats-card">
+            <div class="weekly-stats-header expanded" onclick="toggleWeeklyStats()">
+                <div>
+                    <span class="expand-icon">▶</span>
+                    <h2 style="display: inline; margin: 0;">📊 用量统计（过去7天）</h2>
+                </div>
+
+            </div>
+            <div id="weeklyStatsContent" class="weekly-stats-content show">
+                <div class="loading">正在加载统计数据...</div>
+            </div>
+        </div>
+
+        <!-- 数据一致性监控区域 -->
+        <div class="monitoring-card">
+            <div class="monitoring-header expanded" onclick="toggleMonitoring()">
+                <div>
+                    <span class="expand-icon">▶</span>
+                    <h2 style="display: inline; margin: 0;">🔍 数据一致性监控</h2>
+                </div>
+            </div>
+            <div id="monitoringContent" class="monitoring-content show">
+                <!-- 控制区域 -->
+                <div class="monitoring-controls">
+                    <div class="date-range-picker">
+                        <label>日期范围：</label>
+                        <input type="date" id="monitoringStartDate" />
+                        <span>至</span>
+                        <input type="date" id="monitoringEndDate" />
+                    </div>
+                    <div class="filter-buttons">
+                        <button class="filter-btn active" onclick="filterMonitoringIssues('all')">全部</button>
+                        <button class="filter-btn" onclick="filterMonitoringIssues('hasIssues')">有问题</button>
+                        <button class="filter-btn" onclick="filterMonitoringIssues('normal')">正常</button>
+                    </div>
+                    <button class="refresh-btn" onclick="loadMonitoringData()">
+                        <span id="monitoringRefreshIcon">🔄</span>
+                        <span>刷新</span>
+                    </button>
+                </div>
+                <!-- 数据表格 -->
+                <div class="monitoring-table-container">
+                    <div class="loading" id="monitoringLoading">正在加载数据...</div>
+                    <table class="monitoring-table" id="monitoringTable" style="display: none;">
+                        <thead>
+                            <tr>
+                                <th onclick="sortMonitoringTable('user')">用户 ↑↓</th>
+                                <th onclick="sortMonitoringTable('date')">日期 ↑↓</th>
+                                <th onclick="sortMonitoringTable('duration')">录音时长(晓龙) ↑↓</th>
+                                <th onclick="sortMonitoringTable('scenesDuration')">源剧本时长(宁深/欣钰) ↑↓</th>
+                                <th onclick="sortMonitoringTable('reviewDuration')">每日回顾时长(文超/百鸣) ↑↓</th>
+                                <th>关键洞察(文超/百鸣)</th>
+                                <th>会议洞察(欣钰)</th>
+                                <th>人物关系(智勋)</th>
+                                <th>错误信息</th>
+                            </tr>
+                        </thead>
+                        <tbody id="monitoringTableBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="content">
+            <div class="loading">正在加载数据...</div>
+        </div>
+    </div>
+
+    <script>
+        function getApiToken() {
+            return document.getElementById('tokenInput').value.trim();
+        }
+
+        function authHeaders() {
+            const token = getApiToken();
+            const h = {};
+            if (token) h['X-API-Token'] = token;
+            return h;
+        }
+
+        // 全局变量存储原始数据
+        let allUsersData = [];
+        let lastAllPayload = null; // { users, weeklyStats }
+        let currentFilter = 'all';
+
+        // 页面加载时自动获取数据
+        window.addEventListener('DOMContentLoaded', () => {
+            loadData();
+            // 默认展开并加载用量统计（过去7天，不含今天）
+            const content = document.getElementById('weeklyStatsContent');
+            const header = document.querySelector('.weekly-stats-header');
+            if (header && !header.classList.contains('expanded')) header.classList.add('expanded');
+            if (content && !content.classList.contains('show')) content.classList.add('show');
+            loadWeeklyStats();
+        });
+
+        // 加载数据
+        async function loadData() {
+            const content = document.getElementById('content');
+            const refreshIcon = document.getElementById('refreshIcon');
+
+            // 显示加载动画
+            refreshIcon.classList.add('spin');
+            content.innerHTML = '<div class="loading">正在加载数据...</div>';
+
+            try {
+                const response = await fetch('/audio-status/api/all', {
+                    headers: authHeaders()
+                });
+
+                if (response.status === 401) {
+                    content.innerHTML = '<div class="error-message">❌ Token认证失败，请刷新页面重试</div>';
+                    return;
+                }
+
+                const result = await response.json();
+
+                if (result.code === 200 && result.data) {
+                    lastAllPayload = result.data;
+                    allUsersData = result.data.users || [];
+                    renderData(allUsersData);
+                    updateSummary(allUsersData);
+                } else {
+                    content.innerHTML = `<div class="error-message">❌ ${result.msg || '加载失败'}</div>`;
+                }
+            } catch (error) {
+                console.error('加载数据失败:', error);
+                content.innerHTML = `<div class="error-message">❌ 网络错误: ${error.message}</div>`;
+            } finally {
+                refreshIcon.classList.remove('spin');
+            }
+        }
+
+        // 更新统计摘要
+        function updateSummary(data) {
+            let totalAudios = 0;
+            let totalArchived = 0;
+            let totalSizeBytes = 0;
+            let totalRecordingDuration = 0;
+
+            data.forEach(user => {
+                totalAudios += user.totalCount || 0;
+                totalArchived += user.archivedCount || 0;
+                totalSizeBytes += user.totalSize || 0;
+                totalRecordingDuration += user.totalRecordingDurationMinutes || 0;
+            });
+
+            document.getElementById('totalUsers').textContent = data.length;
+            document.getElementById('totalAudios').textContent = totalAudios;
+            document.getElementById('totalArchived').textContent = totalArchived;
+            document.getElementById('totalSize').textContent = formatFileSize(totalSizeBytes);
+            document.getElementById('totalRecordingDuration').textContent = formatDuration(totalRecordingDuration);
+        }
+
+        // 渲染数据
+        function renderData(data) {
+            const content = document.getElementById('content');
+
+            if (!data || data.length === 0) {
+                content.innerHTML = '<div class="empty-state">📭 暂无数据</div>';
+                return;
+            }
+
+            let html = '';
+            data.forEach(user => {
+                html += `
+                    <div class="user-card" data-user-name="${(user.userName || '').toLowerCase()}" 
+                         data-user-email="${(user.email || '').toLowerCase()}" 
+                         data-device-id="${(user.deviceId || '').toLowerCase()}"
+                         data-archived-count="${user.archivedCount || 0}"
+                         data-total-count="${user.totalCount || 0}">
+                        <div class="user-header">
+                            <div class="user-id">
+                                👤 ${user.userName || user.userId}
+                                ${user.email ? `<span style="font-size: 14px; color: #666; margin-left: 10px;">(${user.email})</span>` : ''}
+                                <span style="font-size: 12px; color: #999; margin-left: 10px;">设备: ${user.deviceId}</span>
+                            </div>
+                            <div class="user-stats">
+                                <div class="stat-box total">
+                                    <div class="label">总录音数</div>
+                                    <div class="value">${user.totalCount || 0}</div>
+                                </div>
+                                <div class="stat-box archived">
+                                    <div class="label">已归档</div>
+                                    <div class="value">${user.archivedCount || 0}</div>
+                                </div>
+                                <div class="stat-box not-archived">
+                                    <div class="label">未归档</div>
+                                    <div class="value">${user.notArchivedCount || 0}</div>
+                                </div>
+                                <div class="stat-box">
+                                    <div class="label">总大小</div>
+                                    <div class="value" style="font-size: 16px;">${user.totalSizeReadable || '0 B'}</div>
+                                </div>
+                                <div class="stat-box">
+                                    <div class="label">总录音时长</div>
+                                    <div class="value" style="font-size: 16px;">${user.totalRecordingDurationReadable || '0分钟'}</div>
+                                </div>
+                            </div>
+                        </div>
+                        ${renderDataSections(user)}
+                    </div>
+                `;
+            });
+
+            content.innerHTML = html;
+        }
+
+        function renderDataSections(user) {
+            return `
+                <div class="data-sections">
+                    <div class="data-column">
+                        ${renderFilesSection(user.audioFiles)}
+                    </div>
+                    <div class="data-column">
+                        ${renderLogsSection(user)}
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderFilesSection(files) {
+            const hasFiles = Array.isArray(files) && files.length > 0;
+            const listClass = hasFiles ? '' : ' show';
+            const headerAction = hasFiles
+                ? `<button class="toggle-files" onclick="toggleFiles(this)">展开查看</button>`
+                : `<span class="files-empty-tag">暂无录音</span>`;
+            return `
+                <div class="files-section">
+                    <div class="files-header">
+                        <div class="files-title">📁 录音文件列表</div>
+                        ${headerAction}
+                    </div>
+                    <div class="files-list${listClass}">
+                        ${renderFilesList(files)}
+                    </div>
+                </div>
+            `;
+        }
+
+        // 渲染文件列表
+        function renderFilesList(files) {
+            if (!files || files.length === 0) {
+                return '<div class="empty-state">暂无录音文件</div>';
+            }
+
+            let html = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>文件名</th>
+                            <th>录音开始时间</th>
+                            <th>大小</th>
+                            <th>上传时间</th>
+                            <th>状态</th>
+                            <th>归档时间</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            files.forEach(file => {
+                const uploadTime = file.uploadTime ? formatDateTime(file.uploadTime) : '-';
+                const archiveTime = file.archiveTime ? formatDateTime(file.archiveTime) : '-';
+                const statusClass = file.archived ? 'status-archived' : 'status-uploaded';
+                const statusText = file.archived ? '✅ 已归档' : '⏳ 已上传';
+                const startTime = parseStartTimeFromFileName(file.fileName);
+
+                html += `
+                    <tr>
+                        <td>${file.fileName}</td>
+                        <td>${startTime}</td>
+                        <td>${file.fileSizeReadable}</td>
+                        <td>${uploadTime}</td>
+                        <td><span class="status-badge ${statusClass}">${statusText}</span></td>
+                        <td>${archiveTime}</td>
+                    </tr>
+                `;
+            });
+
+            html += '</tbody></table>';
+            return html;
+        }
+
+        function renderLogsSection(user) {
+            const logInfo = user.logInfo;
+            const deviceId = user.deviceId || '';
+            const safeDeviceId = sanitizeForId(deviceId || user.userId || 'unknown');
+            const encodedDeviceId = encodeURIComponent(deviceId || '');
+            const deviceLabel = deviceId || '未知设备';
+            const hasLog = Boolean(logInfo && logInfo.exists && deviceId);
+
+            const summaryItems = [];
+            if (hasLog) {
+                summaryItems.push(`<span class="log-chip"><span>📄</span>${escapeHtml(logInfo.fileName || logConfigMergedName())}</span>`);
+                summaryItems.push(`<span class="log-chip"><span>📦</span>${escapeHtml(logInfo.fileSizeReadable || '0 B')}</span>`);
+                const lastTime = logInfo.lastModified ? formatDateTime(logInfo.lastModified) : '-';
+                summaryItems.push(`<span class="log-chip"><span>🕒</span>${escapeHtml(lastTime)}</span>`);
+            } else {
+                summaryItems.push('<span class="log-chip warning">暂无日志</span>');
+            }
+
+            const deviceLabelAttr = escapeAttribute(deviceLabel);
+            const downloadButton = deviceId ? `<button class="log-btn secondary" data-safe-id="${safeDeviceId}" data-device-id="${encodedDeviceId}" data-device-label="${deviceLabelAttr}" onclick="downloadLog(this)">下载</button>` : '';
+            const actionsMarkup = `
+                <div class="logs-actions">
+                    <button class="log-btn ghost" data-role="toggle-log" data-safe-id="${safeDeviceId}" data-device-id="${encodedDeviceId}" data-device-label="${deviceLabelAttr}" onclick="toggleLogPreview('${safeDeviceId}', this)">查看日志</button>
+                    <button class="log-btn secondary" data-safe-id="${safeDeviceId}" data-device-id="${encodedDeviceId}" data-device-label="${deviceLabelAttr}" onclick="reloadLog(this)">刷新</button>
+                    <button class="log-btn" data-safe-id="${safeDeviceId}" data-device-id="${encodedDeviceId}" data-device-label="${deviceLabelAttr}" onclick="reloadLog(this, true)">查看更多</button>
+                    ${downloadButton}
+                </div>
+            `;
+
+            const previewHtml = hasLog ? renderLogPreviewContent(logInfo) : '<div class="log-empty">暂无日志内容</div>';
+
+            return `
+                <div class="logs-section" data-device-label="${escapeAttribute(deviceLabel)}">
+                    <div class="logs-header">
+                        <div class="logs-info">
+                            <div class="logs-title">📝 设备日志</div>
+                            <div class="log-summary" id="logSummary-${safeDeviceId}">${summaryItems.join('')}</div>
+                        </div>
+                        ${actionsMarkup}
+                    </div>
+                    <div class="log-preview" id="logPreview-${safeDeviceId}">
+                        ${previewHtml}
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderLogPreviewContent(logInfo) {
+            if (!logInfo || !Array.isArray(logInfo.previewLines) || logInfo.previewLines.length === 0) {
+                return '<div class="log-empty">暂无日志内容</div>';
+            }
+            const lineHtml = logInfo.previewLines.map((line, index) => {
+                const safeLine = escapeHtml(line || '');
+                const severityClass = (line || '').includes('ERROR') ? ' error' : (line || '').includes('WARN') ? ' warn' : '';
+                return `
+                    <div class="log-line${severityClass}">
+                        <span class="log-line-no">${String(index + 1).padStart(3, '0')}</span>
+                        <span class="log-line-text">${safeLine}</span>
+                    </div>
+                `;
+            }).join('');
+            return `<div class="log-scroll"><div class="log-lines">${lineHtml}</div></div>`;
+        }
+
+        function sanitizeForId(value) {
+            if (!value) {
+                return 'unknown';
+            }
+            return value.replace(/[^a-zA-Z0-9_-]/g, '_');
+        }
+
+        function escapeHtml(text) {
+            if (text === undefined || text === null) {
+                return '';
+            }
+            return text
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function escapeAttribute(text) {
+            if (text === undefined || text === null) {
+                return '';
+            }
+            return text
+                .replace(/&/g, '&amp;')
+                .replace(/"/g, '&quot;')
+                .replace(/</g, '&lt;');
+        }
+
+        function toggleLogPreview(safeId, button) {
+            const preview = document.getElementById(`logPreview-${safeId}`);
+            if (!preview) {
+                return;
+            }
+
+            const isShowing = preview.classList.contains('show');
+
+            if (!isShowing) {
+                // 正在打开，检查是否需要加载日志
+                const previewContent = preview.innerHTML.trim();
+                const isEmpty = previewContent === '' ||
+                    previewContent.includes('暂无日志内容') ||
+                    previewContent.includes('log-empty');
+
+                if (isEmpty) {
+                    // 内容为空，自动加载日志
+                    const encodedDeviceId = button.getAttribute('data-device-id');
+                    if (encodedDeviceId) {
+                        // 模拟点击刷新按钮来加载日志
+                        reloadLog(button);
+                        return;
+                    }
+                }
+            }
+
+            preview.classList.toggle('show');
+            button.textContent = preview.classList.contains('show') ? '收起日志' : '查看日志';
+        }
+
+        async function reloadLog(button, showMore = false) {
+            const encodedDeviceId = button.getAttribute('data-device-id');
+            const safeId = button.getAttribute('data-safe-id');
+            if (!encodedDeviceId || !safeId) {
+                return;
+            }
+
+            const preview = document.getElementById(`logPreview-${safeId}`);
+            if (!preview) {
+                return;
+            }
+
+            const lines = showMore ? 1200 : 300;
+            preview.innerHTML = '<div class="log-loading">日志加载中...</div>';
+            preview.classList.add('show');
+
+            try {
+                const response = await fetch(`/audio-status/api/log/device/${encodedDeviceId}?lines=${lines}`, {
+                    headers: authHeaders()
+                });
+
+                if (response.status === 401) {
+                    preview.innerHTML = '<div class="log-loading">Token认证失败，请刷新页面重试</div>';
+                    return;
+                }
+
+                const result = await response.json();
+                if (result.code === 200 && result.data) {
+                    preview.innerHTML = renderLogPreviewContent(result.data);
+                    updateLogMeta(button, result.data);
+                    const toggleBtn = document.querySelector(`button[data-role="toggle-log"][data-safe-id="${safeId}"]`);
+                    if (toggleBtn) {
+                        toggleBtn.textContent = '收起日志';
+                    }
+                } else {
+                    preview.innerHTML = `<div class="log-loading">${escapeHtml(result.msg || '日志加载失败')}</div>`;
+                }
+            } catch (error) {
+                preview.innerHTML = `<div class="log-loading">${escapeHtml(error.message)}</div>`;
+            }
+        }
+
+        async function downloadLog(button) {
+            const encodedDeviceId = button.getAttribute('data-device-id');
+            if (!encodedDeviceId) {
+                alert('设备ID无效');
+                return;
+            }
+
+            const originalText = button.textContent;
+            button.disabled = true;
+            button.textContent = '下载中...';
+
+            try {
+                const url = `/audio-status/api/log/device/${encodedDeviceId}/download`;
+                const response = await fetch(url, {
+                    headers: authHeaders()
+                });
+
+                if (response.status === 401) {
+                    alert('Token认证失败，请刷新页面重试');
+                    return;
+                }
+
+                if (response.status === 404) {
+                    alert('日志文件不存在');
+                    return;
+                }
+
+                if (!response.ok) {
+                    alert('下载失败: ' + response.statusText);
+                    return;
+                }
+
+                // 获取文件名
+                const contentDisposition = response.headers.get('Content-Disposition');
+                let filename = 'combined.log';
+                if (contentDisposition) {
+                    const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+                    if (filenameMatch && filenameMatch[1]) {
+                        filename = filenameMatch[1].replace(/['"]/g, '');
+                    }
+                }
+
+                // 下载文件
+                const blob = await response.blob();
+                const downloadUrl = window.URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = downloadUrl;
+                link.download = filename;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                window.URL.revokeObjectURL(downloadUrl);
+            } catch (error) {
+                alert('下载失败: ' + error.message);
+            } finally {
+                button.disabled = false;
+                button.textContent = originalText;
+            }
+        }
+
+        function updateLogMeta(button, logInfo) {
+            if (!logInfo) {
+                return;
+            }
+            const section = button.closest('.logs-section');
+            if (!section) {
+                return;
+            }
+            const summary = section.querySelector('.log-summary');
+            if (!summary) {
+                return;
+            }
+            const deviceLabel = button.getAttribute('data-device-label') || section.getAttribute('data-device-label') || '未知设备';
+            const chips = [];
+            if (logInfo.exists) {
+                const timeText = logInfo.lastModified ? formatDateTime(logInfo.lastModified) : '-';
+                chips.push(`<span class="log-chip"><span>📄</span>${escapeHtml(logInfo.fileName || logConfigMergedName())}</span>`);
+                chips.push(`<span class="log-chip"><span>📦</span>${escapeHtml(logInfo.fileSizeReadable || '0 B')}</span>`);
+                chips.push(`<span class="log-chip"><span>🕒</span>${escapeHtml(timeText)}</span>`);
+            } else {
+                chips.push('<span class="log-chip warning">暂无日志</span>');
+            }
+            summary.innerHTML = chips.join('');
+        }
+
+        function logConfigMergedName() {
+            return 'combined.log';
+        }
+
+        // 切换文件列表显示
+        function toggleFiles(button) {
+            const filesList = button.parentElement.nextElementSibling;
+            filesList.classList.toggle('show');
+            button.textContent = filesList.classList.contains('show') ? '收起' : '展开查看';
+        }
+
+        // 格式化日期时间
+        function formatDateTime(dateTime) {
+            if (!dateTime) return '-';
+
+            // 处理不同格式的日期
+            let date;
+            if (typeof dateTime === 'string') {
+                date = new Date(dateTime);
+            } else if (Array.isArray(dateTime)) {
+                // 处理 [year, month, day, hour, minute, second] 格式
+                date = new Date(dateTime[0], dateTime[1] - 1, dateTime[2],
+                    dateTime[3] || 0, dateTime[4] || 0, dateTime[5] || 0);
+            } else {
+                date = new Date(dateTime);
+            }
+
+            if (isNaN(date.getTime())) return '-';
+
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            const hour = String(date.getHours()).padStart(2, '0');
+            const minute = String(date.getMinutes()).padStart(2, '0');
+            const second = String(date.getSeconds()).padStart(2, '0');
+
+            return `${year}-${month}-${day} ${hour}:${minute}:${second}`;
+        }
+
+        // 按用户搜索过滤
+        function filterUsers() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const cards = document.querySelectorAll('.user-card');
+            let visibleCount = 0;
+
+            cards.forEach(card => {
+                const userName = card.getAttribute('data-user-name') || '';
+                const userEmail = card.getAttribute('data-user-email') || '';
+                const deviceId = card.getAttribute('data-device-id') || '';
+
+                const matchesSearch = userName.includes(searchTerm) ||
+                    userEmail.includes(searchTerm) ||
+                    deviceId.includes(searchTerm);
+
+                const matchesFilter = checkFilterMatch(card);
+
+                if (matchesSearch && matchesFilter) {
+                    card.classList.remove('hidden');
+                    visibleCount++;
+                } else {
+                    card.classList.add('hidden');
+                }
+            });
+
+            // 显示无结果提示
+            updateNoResultsMessage(visibleCount);
+        }
+
+        // 按状态筛选
+        function filterByStatus(status) {
+            currentFilter = status;
+
+            // 更新按钮状态
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+
+            // 应用过滤
+            filterUsers();
+        }
+
+        // 检查是否匹配筛选条件
+        function checkFilterMatch(card) {
+            const archivedCount = parseInt(card.getAttribute('data-archived-count') || '0');
+            const totalCount = parseInt(card.getAttribute('data-total-count') || '0');
+
+            switch (currentFilter) {
+                case 'all':
+                    return true;
+                case 'hasArchived':
+                    return archivedCount > 0;
+                case 'notArchived':
+                    return totalCount > 0 && archivedCount < totalCount;
+                case 'noFiles':
+                    return totalCount === 0;
+                default:
+                    return true;
+            }
+        }
+
+        // 更新无结果消息
+        function updateNoResultsMessage(visibleCount) {
+            const content = document.getElementById('content');
+            let noResultsDiv = document.getElementById('noResults');
+
+            if (visibleCount === 0) {
+                if (!noResultsDiv) {
+                    noResultsDiv = document.createElement('div');
+                    noResultsDiv.id = 'noResults';
+                    noResultsDiv.className = 'no-results';
+                    noResultsDiv.innerHTML = '😔 没有找到匹配的用户';
+                    content.appendChild(noResultsDiv);
+                }
+            } else {
+                if (noResultsDiv) {
+                    noResultsDiv.remove();
+                }
+            }
+        }
+
+        // 从文件名解析开始时间
+        function parseStartTimeFromFileName(fileName) {
+            if (!fileName) return '-';
+
+            const currentYear = new Date().getFullYear();
+            const currentMonth = new Date().getMonth() + 1; // JavaScript月份从0开始，需要+1
+
+            // 先尝试匹配格式：YYYYMMDDHHMM + 可选后缀 + .扩展名（12位数字）
+            // 例如：202410201420A.wav -> 2024年10月20日14点20分
+            let match = fileName.match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})([A-Z]?)\..*$/);
+
+            if (match) {
+                const year = parseInt(match[1], 10);
+                const month = parseInt(match[2], 10);
+                const day = parseInt(match[3], 10);
+                const hour = parseInt(match[4], 10);
+                const minute = parseInt(match[5], 10);
+
+                // 验证时间有效性
+                if (year < 2000 || year > 2100 || month < 1 || month > 12 || 
+                    day < 1 || day > 31 || hour < 0 || hour > 23 || minute < 0 || minute > 59) {
+                    return '-';
+                }
+
+                // 格式化显示为 YYYY-MM-DD HH:MM:SS 格式
+                const monthStr = month.toString().padStart(2, '0');
+                const dayStr = day.toString().padStart(2, '0');
+                const hourStr = hour.toString().padStart(2, '0');
+                const minuteStr = minute.toString().padStart(2, '0');
+
+                return `${year}-${monthStr}-${dayStr} ${hourStr}:${minuteStr}:00`;
+            }
+
+            // 如果12位格式不匹配，尝试匹配格式：MMDDHHMM + 可选后缀 + .扩展名（8位数字）
+            // 例如：10201420A.wav -> 10月20日14点20分
+            match = fileName.match(/^(\d{2})(\d{2})(\d{2})(\d{2})([A-Z]?)\..*$/);
+
+            // 如果8位格式不匹配，尝试匹配格式：MDDHHMM + 可选后缀 + .扩展名（7位数字）
+            // 例如：9222037A.wav -> 9月22日20点37分
+            if (!match) {
+                match = fileName.match(/^(\d{1})(\d{2})(\d{2})(\d{2})([A-Z]?)\..*$/);
+            }
+
+            if (!match) return '-';
+
+            const month = parseInt(match[1], 10);
+            const day = parseInt(match[2], 10);
+            const hour = parseInt(match[3], 10);
+            const minute = parseInt(match[4], 10);
+
+            // 验证时间有效性
+            if (month < 1 || month > 12 || day < 1 || day > 31 ||
+                hour < 0 || hour > 23 || minute < 0 || minute > 59) {
+                return '-';
+            }
+
+            // 智能判断年份：如果文件名中的月份 > 当前月份，则年份取去年；否则取今年
+            const year = (month > currentMonth) ? (currentYear - 1) : currentYear;
+
+            // 格式化显示为 YYYY-MM-DD HH:MM:SS 格式
+            const monthStr = month.toString().padStart(2, '0');
+            const dayStr = day.toString().padStart(2, '0');
+            const hourStr = hour.toString().padStart(2, '0');
+            const minuteStr = minute.toString().padStart(2, '0');
+
+            return `${year}-${monthStr}-${dayStr} ${hourStr}:${minuteStr}:00`;
+        }
+
+        // 格式化录音时长（支持小数分钟）
+        function formatDuration(minutes) {
+            if (minutes < 60) {
+                // 如果是小数，保留1位小数
+                if (minutes % 1 !== 0) {
+                    return minutes.toFixed(1) + '分钟';
+                }
+                return minutes + '分钟';
+            } else {
+                const hours = Math.floor(minutes / 60);
+                const remainingMinutes = minutes % 60;
+                if (remainingMinutes === 0) {
+                    return hours + '小时';
+                } else {
+                    // 如果剩余分钟是小数，保留1位小数
+                    if (remainingMinutes % 1 !== 0) {
+                        return hours + '小时' + remainingMinutes.toFixed(1) + '分钟';
+                    }
+                    return hours + '小时' + remainingMinutes + '分钟';
+                }
+            }
+        }
+
+        // 格式化时长（支持小数，自动转换为小时）
+        function formatDurationWithDecimal(minutes) {
+            if (!minutes || minutes === 0) {
+                return '0分钟';
+            }
+
+            if (minutes < 60) {
+                // 小于60分钟，保留1位小数
+                return minutes.toFixed(1) + '分钟';
+            } else {
+                const hours = Math.floor(minutes / 60);
+                const remainingMinutes = minutes % 60;
+                if (remainingMinutes === 0) {
+                    return hours + '小时';
+                } else {
+                    // 剩余分钟保留1位小数
+                    return hours + '小时' + remainingMinutes.toFixed(1) + '分钟';
+                }
+            }
+        }
+
+        // 格式化文件大小
+        function formatFileSize(bytes) {
+            if (bytes < 1024) {
+                return bytes + ' B';
+            } else if (bytes < 1024 * 1024) {
+                return (bytes / 1024).toFixed(2) + ' KB';
+            } else if (bytes < 1024 * 1024 * 1024) {
+                return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+            } else {
+                return (bytes / (1024 * 1024 * 1024)).toFixed(2) + ' GB';
+            }
+        }
+
+        // 加载上周统计数据
+        async function loadWeeklyStats() {
+            const content = document.getElementById('weeklyStatsContent');
+
+            // 显示加载动画
+            content.innerHTML = '<div class="loading">正在加载统计数据...</div>';
+
+            try {
+                // 优先复用最近一次 /all 的结果，避免重复请求
+                if (lastAllPayload && Array.isArray(lastAllPayload.weeklyStats)) {
+                    renderWeeklyStats(lastAllPayload.weeklyStats);
+                } else {
+                    const response = await fetch('/audio-status/api/all', {
+                        headers: authHeaders()
+                    });
+
+                    if (response.status === 401) {
+                        content.innerHTML = '<div class="error-message">❌ Token认证失败，请刷新页面重试</div>';
+                        return;
+                    }
+
+                    const result = await response.json();
+                    if (result.code === 200 && result.data) {
+                        lastAllPayload = result.data;
+                        renderWeeklyStats(result.data.weeklyStats || []);
+                    } else {
+                        content.innerHTML = `<div class="error-message">❌ ${result.msg || '加载失败'}</div>`;
+                    }
+                }
+            } catch (error) {
+                console.error('加载统计数据失败:', error);
+                content.innerHTML = `<div class="error-message">❌ 网络错误: ${error.message}</div>`;
+            } finally {
+            }
+        }
+
+        // 切换统计区域显示/隐藏
+        function toggleWeeklyStats() {
+            const content = document.getElementById('weeklyStatsContent');
+            const header = document.querySelector('.weekly-stats-header');
+            content.classList.toggle('show');
+            header.classList.toggle('expanded');
+
+            // 如果展开且没有数据，则加载数据
+            if (content.classList.contains('show') && content.innerHTML.includes('正在加载')) {
+                loadWeeklyStats();
+            }
+        }
+
+        // 渲染上周统计数据
+        function renderWeeklyStats(data) {
+            const content = document.getElementById('weeklyStatsContent');
+
+            if (!data || data.length === 0) {
+                content.innerHTML = '<div class="empty-state">📭 暂无统计数据</div>';
+                return;
+            }
+
+            // 获取所有日期（过去7天，不含今天，从早到晚）
+            const dates = [];
+            const today = new Date();
+            const endDate = new Date(today);
+            endDate.setDate(endDate.getDate() - 1); // 昨天
+            for (let i = 6; i >= 0; i--) {
+                const date = new Date(endDate);
+                date.setDate(endDate.getDate() - (6 - i));
+                dates.push(date.toISOString().split('T')[0]); // YYYY-MM-DD格式
+            }
+
+            let html = '<table class="weekly-stats-table">';
+
+            // 表头：第一列是用户，第二列是合计时长，后面是日期
+            html += '<thead><tr>';
+            html += '<th>用户</th>';
+            html += '<th>合计时长</th>';
+            dates.forEach(date => {
+                html += `<th>${formatDate(date)}</th>`;
+            });
+            html += '</tr></thead>';
+
+            // 表体：每行一个用户
+            html += '<tbody>';
+            data.forEach(userStat => {
+                const userName = userStat.userName || userStat.userId;
+                const userEmail = userStat.email ? ` (${userStat.email})` : '';
+
+                html += '<tr>';
+                html += `<td class="user-cell"><strong>${userName}</strong>${userEmail}</td>`;
+
+                // 合计最近7天（不含今天）的总时长
+                const totalMinutes = (userStat.dailyStats || [])
+                    .filter(stat => dates.includes(stat.date))
+                    .reduce((sum, stat) => sum + (stat.durationMinutes || 0), 0);
+                const totalReadable = formatDuration(totalMinutes);
+                html += `<td class="duration-cell"><strong>${totalReadable}</strong></td>`;
+
+                // 为每个日期查找对应的时长
+                dates.forEach(date => {
+                    const dailyStat = (userStat.dailyStats || []).find(stat => stat.date === date);
+                    const duration = dailyStat ? (dailyStat.durationReadable || formatDuration(dailyStat.durationMinutes || 0)) : '0分钟';
+                    html += `<td class="duration-cell">${duration}</td>`;
+                });
+
+                html += '</tr>';
+            });
+            html += '</tbody></table>';
+
+            content.innerHTML = html;
+        }
+
+        // 格式化日期显示（将YYYY-MM-DD转换为更友好的格式）
+        function formatDate(dateStr) {
+            if (!dateStr) return '-';
+
+            try {
+                const date = new Date(dateStr + 'T00:00:00');
+                const year = date.getFullYear();
+                const month = String(date.getMonth() + 1).padStart(2, '0');
+                const day = String(date.getDate()).padStart(2, '0');
+
+                // 判断是否是今天
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+                const currentDate = new Date(date);
+                currentDate.setHours(0, 0, 0, 0);
+
+                let displayDate = `${year}-${month}-${day}`;
+                if (currentDate.getTime() === today.getTime()) {
+                    displayDate += ' (今天)';
+                } else if (currentDate.getTime() === today.getTime() - 86400000) {
+                    displayDate += ' (昨天)';
+                }
+
+                return displayDate;
+            } catch (e) {
+                return dateStr;
+            }
+        }
+
+        // ========== 数据一致性监控相关函数 ==========
+        let monitoringData = [];
+        let currentMonitoringFilter = 'all';
+        let currentMonitoringSort = { column: null, direction: 'asc' };
+
+        // 页面加载时初始化日期范围（默认昨天）
+        window.addEventListener('DOMContentLoaded', () => {
+            const yesterday = new Date();
+            yesterday.setDate(yesterday.getDate() - 1); // 昨天
+
+            const dateStr = yesterday.toISOString().split('T')[0];
+            document.getElementById('monitoringStartDate').value = dateStr;
+            document.getElementById('monitoringEndDate').value = dateStr;
+
+            // 加载监控数据
+            loadMonitoringData();
+        });
+
+        // 切换监控区域显示/隐藏
+        function toggleMonitoring() {
+            const content = document.getElementById('monitoringContent');
+            const header = document.querySelector('.monitoring-header');
+            content.classList.toggle('show');
+            header.classList.toggle('expanded');
+        }
+
+        // 加载监控数据
+        async function loadMonitoringData() {
+            const loadingDiv = document.getElementById('monitoringLoading');
+            const table = document.getElementById('monitoringTable');
+            const refreshIcon = document.getElementById('monitoringRefreshIcon');
+            const tbody = document.getElementById('monitoringTableBody');
+
+            const startDate = document.getElementById('monitoringStartDate').value;
+            const endDate = document.getElementById('monitoringEndDate').value;
+
+            if (!startDate || !endDate) {
+                alert('请选择日期范围');
+                return;
+            }
+
+            // 显示加载状态
+            loadingDiv.style.display = 'block';
+            table.style.display = 'none';
+            refreshIcon.classList.add('spin');
+            tbody.innerHTML = '';
+
+            try {
+                const url = `/audio-status/api/monitoring/issues?startDate=${startDate}&endDate=${endDate}`;
+                const response = await fetch(url, {
+                    headers: authHeaders()
+                });
+
+                if (response.status === 401) {
+                    loadingDiv.innerHTML = '<div class="error-message">❌ Token认证失败，请刷新页面重试</div>';
+                    return;
+                }
+
+                const result = await response.json();
+
+                if (result.code === 200 && result.data) {
+                    monitoringData = result.data;
+                    renderMonitoringTable(monitoringData);
+                } else {
+                    loadingDiv.innerHTML = `<div class="error-message">❌ ${result.msg || '加载失败'}</div>`;
+                }
+            } catch (error) {
+                console.error('加载监控数据失败:', error);
+                loadingDiv.innerHTML = `<div class="error-message">❌ 网络错误: ${error.message}</div>`;
+            } finally {
+                refreshIcon.classList.remove('spin');
+            }
+        }
+
+        // 渲染监控表格
+        function renderMonitoringTable(data) {
+            const loadingDiv = document.getElementById('monitoringLoading');
+            const table = document.getElementById('monitoringTable');
+            const tbody = document.getElementById('monitoringTableBody');
+
+            // 应用筛选
+            let filteredData = data;
+            if (currentMonitoringFilter === 'hasIssues') {
+                filteredData = data.filter(item => item.issueType !== 'NORMAL');
+            } else if (currentMonitoringFilter === 'normal') {
+                filteredData = data.filter(item => item.issueType === 'NORMAL');
+            }
+
+            // 应用排序
+            if (currentMonitoringSort.column) {
+                filteredData = [...filteredData].sort((a, b) => {
+                    let aVal, bVal;
+                    switch (currentMonitoringSort.column) {
+                        case 'user':
+                            aVal = (a.userName || a.userId || '').toLowerCase();
+                            bVal = (b.userName || b.userId || '').toLowerCase();
+                            break;
+                        case 'date':
+                            aVal = a.date || '';
+                            bVal = b.date || '';
+                            break;
+                        case 'duration':
+                            aVal = a.sourceDurationMinutes || 0;
+                            bVal = b.sourceDurationMinutes || 0;
+                            break;
+                        case 'scenesDuration':
+                            aVal = a.sourceScenesDurationMinutes || 0;
+                            bVal = b.sourceScenesDurationMinutes || 0;
+                            break;
+                        case 'reviewDuration':
+                            aVal = a.reviewDurationMinutes || 0;
+                            bVal = b.reviewDurationMinutes || 0;
+                            break;
+                        default:
+                            return 0;
+                    }
+
+                    if (typeof aVal === 'string') {
+                        return currentMonitoringSort.direction === 'asc'
+                            ? aVal.localeCompare(bVal)
+                            : bVal.localeCompare(aVal);
+                    } else {
+                        return currentMonitoringSort.direction === 'asc'
+                            ? aVal - bVal
+                            : bVal - aVal;
+                    }
+                });
+            }
+
+            if (filteredData.length === 0) {
+                loadingDiv.innerHTML = '<div class="empty-state">📭 暂无数据</div>';
+                table.style.display = 'none';
+                return;
+            }
+
+            loadingDiv.style.display = 'none';
+            table.style.display = 'table';
+
+            let html = '';
+            filteredData.forEach(item => {
+                const rowClass = getIssueRowClass(item.issueType);
+                // 尝试多种可能的字段名（兼容不同的命名方式）
+                const failureReason = item.failureReason || item.failure_reason;
+                const insightStatus = item.insightStatus || item.insight_status;
+                const insightReason = item.insightReason || item.insight_reason;
+                const meetingStatus = item.meetingInsightStatus || item.meeting_insight_status;
+                const meetingReason = item.meetingInsightReason || item.meeting_insight_reason;
+                const personStatus = item.personExtractionStatus || item.person_extraction_status;
+                const personReason = item.personExtractionReason || item.person_extraction_reason;
+
+                // 三个任务的状态徽章
+                const insightBadge = getStatusBadge(insightStatus);
+                const meetingBadge = getStatusBadge(meetingStatus);
+                const personBadge = getStatusBadge(personStatus);
+
+                const errorReasonText = getErrorReason(failureReason, insightReason, meetingReason, personReason);
+                const scenesDuration = item.sourceScenesDurationMinutes || 0;
+                const reviewDuration = item.reviewDurationMinutes || 0;
+                const scenesDurationText = scenesDuration === 0 ? `<span class="warning">0分钟 ⚠️</span>` : formatDurationWithDecimal(scenesDuration);
+                const reviewDurationText = reviewDuration === 0 ? `<span class="warning">0分钟 ⚠️</span>` : formatDurationWithDecimal(reviewDuration);
+
+                html += `
+                    <tr class="${rowClass}" data-issue-type="${item.issueType}">
+                        <td>
+                            <strong>${item.userName || item.userId}</strong><br>
+                            <small style="color: #666;">${item.email || ''}</small>
+                        </td>
+                        <td>${item.date}</td>
+                        <td>${formatDuration(item.sourceDurationMinutes || 0)}</td>
+                        <td>${scenesDurationText}</td>
+                        <td>${reviewDurationText}</td>
+                        <td>${insightBadge}</td>
+                        <td>${meetingBadge}</td>
+                        <td>${personBadge}</td>
+                        <td>${errorReasonText}</td>
+                    </tr>
+                `;
+            });
+
+            tbody.innerHTML = html;
+        }
+
+        // 获取问题行的CSS类
+        function getIssueRowClass(issueType) {
+            switch (issueType) {
+                case 'MISSING_SCENES':
+                case 'MISSING_REVIEW':
+                case 'MISSING_BOTH':
+                case 'INSIGHT_FAILED':
+                case 'ERROR':
+                    return 'issue-row';
+                default:
+                    return '';
+            }
+        }
+
+        // 获取失败原因文本：在同一列中展示多个任务的错误信息
+        function getErrorReason(failureReason, insightReason, meetingReason, personReason) {
+            const reasons = [];
+
+            // 每日回顾错误原因
+            if (failureReason != null && typeof failureReason === 'string' && failureReason.trim() !== '') {
+                reasons.push('[每日回顾] ' + escapeHtml(failureReason.trim()));
+            }
+
+            // 会议洞察错误原因
+            if (meetingReason != null && typeof meetingReason === 'string' && meetingReason.trim() !== '') {
+                reasons.push('[会议洞察] ' + escapeHtml(meetingReason.trim()));
+            }
+
+            // 人物抽取错误原因
+            if (personReason != null && typeof personReason === 'string' && personReason.trim() !== '') {
+                reasons.push('[人物抽取] ' + escapeHtml(personReason.trim()));
+            }
+
+            // 兼容历史：关键洞察错误原因（如果前面都没有）
+            if (reasons.length === 0 && insightReason != null && typeof insightReason === 'string' && insightReason.trim() !== '') {
+                reasons.push('[关键洞察] ' + escapeHtml(insightReason.trim()));
+            }
+
+            if (reasons.length === 0) {
+                return '-';
+            }
+
+            return reasons.join('<br>');
+        }
+
+        // 通用任务状态徽章（成功 / 失败）
+        function getStatusBadge(status) {
+            if (!status) {
+                return '<span class="status-badge">-</span>';
+            }
+
+            const isSuccess = status === 'success';
+            const badgeClass = isSuccess ? 'success' : 'error';
+            const badgeText = isSuccess ? '成功' : '失败';
+
+            return `<span class="status-badge ${badgeClass}">${badgeText}</span>`;
+        }
+
+        // 筛选监控问题
+        function filterMonitoringIssues(filter) {
+            currentMonitoringFilter = filter;
+
+            // 更新按钮状态
+            document.querySelectorAll('.monitoring-controls .filter-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+
+            // 重新渲染表格
+            renderMonitoringTable(monitoringData);
+        }
+
+        // 排序监控表格
+        function sortMonitoringTable(column) {
+            if (currentMonitoringSort.column === column) {
+                // 切换排序方向
+                currentMonitoringSort.direction = currentMonitoringSort.direction === 'asc' ? 'desc' : 'asc';
+            } else {
+                // 新的排序列
+                currentMonitoringSort.column = column;
+                currentMonitoringSort.direction = 'asc';
+            }
+
+            // 重新渲染表格
+            renderMonitoringTable(monitoringData);
+        }
+    </script>
+</body>
+
+</html>
