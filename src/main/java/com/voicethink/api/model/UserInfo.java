@@ -11,6 +11,6 @@ public class UserInfo {
     private String uid;
     private String email;
     private String userName;
-    private String mid;
+    private String externalId;
     public static UserInfo unknown = new UserInfo("", "", "", "");
 }

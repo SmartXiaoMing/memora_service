@@ -22,7 +22,7 @@ app:
         uid: your_uid
         email: your@example.com
         userName: 示例用户
-        mid: "12345678"
+        external-id: "12345678"
   integration:
     messaging-webhook-url: https://your-bot.example.com/send-message
     meeting-summary-upload-url: https://your-summary.example.com/api/upload

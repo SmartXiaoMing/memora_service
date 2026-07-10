@@ -199,7 +199,7 @@ public class AudioConfig {
                     // 注意：API只返回uid，其他字段需要从其他地方获取或设为默认值
                     UserInfo userInfo = new UserInfo();
                     userInfo.setUid(deviceInfo.getUid());
-                    userInfo.setMid(deviceInfo.getUid()); // 使用uid作为mid
+                    userInfo.setExternalId(deviceInfo.getUid());
                     userInfo.setEmail(""); // API未返回email
                     userInfo.setUserName(""); // API未返回userName
                     

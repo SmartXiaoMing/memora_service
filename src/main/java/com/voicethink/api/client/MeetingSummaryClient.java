@@ -51,7 +51,7 @@ public class MeetingSummaryClient {
             map.put("cas:displayName", userInfo.getUserName());
             map.put("cas:departmentName", "default");
             map.put("cas:email", userInfo.getEmail());
-            map.put("cas:miID", userInfo.getMid());
+            map.put("cas:externalId", userInfo.getExternalId());
             map.put("cas:avatar", "");
             map.put("sdkRemark", "");
             headers.put("x-idc-userdetail", Coder.from(JsonUtils.toJsonString(map)).asBase64());
