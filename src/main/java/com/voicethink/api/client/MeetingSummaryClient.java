@@ -1,6 +1,7 @@
 package com.voicethink.api.client;
 
 import com.voicethink.api.config.AudioConfig;
+import com.voicethink.api.config.IntegrationConfig;
 import com.voicethink.api.model.UserInfo;
 import com.voicethink.api.utils.Coder;
 import com.voicethink.api.utils.JsonUtils;
@@ -23,13 +24,23 @@ public class MeetingSummaryClient {
     @Autowired
     private AudioConfig audioConfig;
 
+    @Autowired
+    private IntegrationConfig integrationConfig;
+
     public void uploadLongAudio(String deviceId, MultipartFile audioFile) {
         boolean wireless = true;
         try {
-            String url = "http://meeting-summary.prodx.srv/api/upload_long_audio";
+            String url = integrationConfig.getMeetingSummaryLongAudioUrl();
+            if (url == null || url.isBlank()) {
+                throw new IllegalStateException("meeting summary long audio url not configured");
+            }
 
             Map<String, String> headers = new HashMap<>();
-            headers.put("X-Midun-Idc-Token", audioConfig.getMidunIdcToken());
+            String idcHeader = audioConfig.getIdcTokenHeader();
+            if (idcHeader == null || idcHeader.isBlank()) {
+                idcHeader = "X-Idc-Token";
+            }
+            headers.put(idcHeader, audioConfig.getIdcToken());
             Map<String, String> map = new HashMap<>();
             Map<String, UserInfo> didUserMap = audioConfig.getDeviceUserMap();
             UserInfo userInfo = didUserMap.getOrDefault(deviceId, UserInfo.unknown);
@@ -38,7 +49,7 @@ public class MeetingSummaryClient {
             map.put("cas:name", userInfo.getUid());
             map.put("cas:type", "sso");
             map.put("cas:displayName", userInfo.getUserName());
-            map.put("cas:departmentName", "prodx");
+            map.put("cas:departmentName", "default");
             map.put("cas:email", userInfo.getEmail());
             map.put("cas:miID", userInfo.getMid());
             map.put("cas:avatar", "");

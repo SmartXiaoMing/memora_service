@@ -60,7 +60,8 @@ app:
     # device-info-api-url: https://example.com/api/device/info
     # device-list-api-url: https://example.com/api/device/list
     # server-token: ${SERVER_TOKEN:}
-    # midun-idc-token: ${MIDUN_IDC_TOKEN:}
+    # idc-token: ${IDC_TOKEN:}
+    # idc-token-header: X-Idc-Token
     # 设备-用户映射请在 application-local.yml 中配置（参见 application-local.yml.example）
     device-user-map: {}
 
@@ -74,22 +75,23 @@ app:
     max-detail-lines: 2000
   api:
     token: ${API_TOKEN:}
+  integration:
+    messaging-webhook-url: ${MESSAGING_WEBHOOK_URL:}
+    meeting-summary-upload-url: ${MEETING_SUMMARY_UPLOAD_URL:}
+    meeting-summary-long-audio-url: ${MEETING_SUMMARY_UPLOAD_LONG_AUDIO_URL:}
+  audio-duration:
+    api-url: ${AUDIO_DURATION_API_URL:}
   features:
     audio-status-enabled: true
 
   gemini:
     enabled: true
     mock-enabled: false
-    # 统一使用 Mify API Key 访问 Gemini（vertex_ai）
-    api-key: ${MIFY_API_KEY:${GEMINI_API_KEY:}}
-    base-url: ${MIFY_BASE_URL:${GEMINI_BASE_URL:http://model.mify.ai.srv/v1}}
+    api-key: ${GEMINI_API_KEY:}
+    base-url: ${GEMINI_BASE_URL:}
     model: gemini-2.5-pro
     provider-header: vertex_ai
     timeout-ms: 600000
-
-  mify:
-    api-key: ${MIFY_API_KEY:}
-    base-url: ${MIFY_BASE_URL:http://model.mify.ai.srv/v1}
 
   transcript:
     enabled: true

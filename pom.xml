@@ -64,40 +64,20 @@
             <optional>true</optional>
         </dependency>
 
-        <!-- 小米Passport SDK -->
-        <dependency>
-            <groupId>com.xiaomi</groupId>
-            <artifactId>passportsdk</artifactId>
-            <version>4.0.9</version>
-        </dependency>
-
         <!-- HTTP客户端 -->
         <dependency>
             <groupId>org.apache.httpcomponents.client5</groupId>
             <artifactId>httpclient5</artifactId>
         </dependency>
-
-        <!-- javax.servlet API (用于PassportSDK兼容性) -->
         <dependency>
-            <groupId>javax.servlet</groupId>
-            <artifactId>javax.servlet-api</artifactId>
-            <version>4.0.1</version>
+            <groupId>org.apache.httpcomponents</groupId>
+            <artifactId>httpclient</artifactId>
         </dependency>
         <dependency>
-            <groupId>com.xiaomi</groupId>
-            <artifactId>xiaomi-common-zookeeper</artifactId>
-            <version>3.0.3</version>
+            <groupId>commons-lang</groupId>
+            <artifactId>commons-lang</artifactId>
+            <version>2.6</version>
         </dependency>
-        <!--dependency>
-            <groupId>com.xiaomi.mit</groupId>
-            <artifactId>mit-starter</artifactId>
-            <version>1.2.14</version></dependency-->
-        <!-- 注意 keycenter-agent-client 可以不显式引入, 但需要保证版本不低于 3.4.5.3 -->
-        <!--dependency>
-            <groupId>com.xiaomi</groupId>
-            <artifactId>keycenter-agent-client</artifactId>
-            <version>3.5.8</version>
-        </dependency-->
     </dependencies>
 
     <build>

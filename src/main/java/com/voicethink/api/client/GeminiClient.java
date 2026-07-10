@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Gemini 多模态 API 客户端（OpenAI 兼容格式，经 Mify/Vertex AI 代理）
+ * Gemini 多模态 API 客户端（OpenAI 兼容格式）
  */
 @Slf4j
 @Component

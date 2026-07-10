@@ -15,7 +15,7 @@ import java.nio.file.Path;
 import java.util.*;
 
 /**
- * 整段音频逐字稿转写（无场景切分，经 Mify 调用 Gemini）
+ * 整段音频逐字稿转写（无场景切分，调用 Gemini 多模态 API）
  */
 @Slf4j
 @Service
@@ -66,7 +66,7 @@ public class TranscriptProcessor {
         }
 
         if (!geminiConfig.isEnabled() || !geminiConfig.isConfigured()) {
-            throw new IllegalStateException("转写未启用或未配置 Mify/Gemini API");
+            throw new IllegalStateException("转写未启用或未配置 Gemini API");
         }
 
         try {

@@ -27,7 +27,7 @@ public class AudioDurationService {
     private RestClient restClient;
 
     // 外部API地址配置（如果未配置，使用默认值）
-    @Value("${app.audio-duration.api-url:https://voicethink-app.prodx.xiaomi.com/api/audio-duration/}")
+    @Value("${app.audio-duration.api-url:}")
     private String audioDurationApiUrl;
 
     /**

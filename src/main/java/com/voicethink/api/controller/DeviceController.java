@@ -1,6 +1,7 @@
 package com.voicethink.api.controller;
 
 import com.voicethink.api.config.AudioConfig;
+import com.voicethink.api.config.IntegrationConfig;
 import com.voicethink.api.model.ApiResponse;
 import com.voicethink.api.model.DeviceMessageRequest;
 import com.voicethink.api.model.UserInfo;
@@ -51,6 +52,9 @@ public class DeviceController {
 
     @Autowired
     private MessageService messageService;
+
+    @Autowired
+    private IntegrationConfig integrationConfig;
 
     @PostMapping(value = "/upload_log", consumes = "multipart/form-data")
     public ResponseEntity<ApiResponse<Void>> uploadLog(
@@ -315,7 +319,13 @@ public class DeviceController {
             @RequestBody(required = false) byte[] body,
             HttpServletRequest request, HttpServletResponse response) throws Exception {
         log.info("request, did:{}, filename:{}", did, filename);
-        String url = "http://meeting-summary.prodx.srv/api/upload";
+        String url = integrationConfig.getMeetingSummaryUploadUrl();
+        if (url == null || url.isBlank()) {
+            response.setStatus(503);
+            response.getOutputStream().write("meeting summary upload url not configured".getBytes());
+            response.getOutputStream().flush();
+            return;
+        }
         RestClient restClient = new RestClient();
         Map<String, String> header = new HashMap<>();
         Enumeration<String> it = request.getHeaderNames();

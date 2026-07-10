@@ -1,6 +1,7 @@
 package com.voicethink.api.service;
 
 import com.voicethink.api.config.AudioConfig;
+import com.voicethink.api.config.IntegrationConfig;
 import com.voicethink.api.model.FeishuMessageRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang.StringUtils;
@@ -15,10 +16,11 @@ public class MessageService {
     
     @Autowired
     private AudioConfig audioConfig;
+
+    @Autowired
+    private IntegrationConfig integrationConfig;
     
     private final RestTemplate restTemplate = new RestTemplate();
-    
-    private static final String FEISHU_SEND_MESSAGE_URL = "http://alarm-bot.ai.srv/feishu/send-message";
     
     /**
      * 根据设备ID获取用户ID
@@ -37,12 +39,18 @@ public class MessageService {
     }
     
     /**
-     * 发送消息到飞书
+     * 发送消息到 IM  webhook
      */
     public boolean sendFeishuMessage(String userId, String content) {
         try {
             if (StringUtils.isBlank(userId) || StringUtils.isBlank(content)) {
                 log.warn("sendFeishuMessage invalid params, userId:{}, content:{}", userId, content);
+                return false;
+            }
+
+            String webhookUrl = integrationConfig.getMessagingWebhookUrl();
+            if (StringUtils.isBlank(webhookUrl)) {
+                log.warn("messaging webhook url not configured");
                 return false;
             }
             
@@ -58,7 +66,7 @@ public class MessageService {
             log.info("sending feishu message, userId:{}, content:{}", userId, content);
             
             ResponseEntity<String> response = restTemplate.postForEntity(
-                FEISHU_SEND_MESSAGE_URL, entity, String.class);
+                webhookUrl, entity, String.class);
             
             if (response.getStatusCode().is2xxSuccessful()) {
                 log.info("feishu message sent successfully, userId:{}, response:{}", userId, response.getBody());

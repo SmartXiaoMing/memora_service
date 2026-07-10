@@ -12,21 +12,27 @@ app:
   api:
     token: your-api-token
   audio:
+    device-info-api-url: https://your-app.example.com/api/device/info
+    device-list-api-url: https://your-app.example.com/api/device/list
     server-token: your-server-token
-    midun-idc-token: your-midun-idc-token
+    idc-token: your-idc-token
+    idc-token-header: X-Idc-Token
     device-user-map:
       YOUR_DEVICE_ID:
         uid: your_uid
         email: your@example.com
         userName: 示例用户
         mid: "12345678"
+  integration:
+    messaging-webhook-url: https://your-bot.example.com/send-message
+    meeting-summary-upload-url: https://your-summary.example.com/api/upload
+    meeting-summary-long-audio-url: https://your-summary.example.com/api/upload_long_audio
+  audio-duration:
+    api-url: https://your-app.example.com/api/audio-duration/
   gemini:
     enabled: true
     mock-enabled: false
-    api-key: your-mify-api-key
-    base-url: http://model.mify.ai.srv/v1
+    api-key: your-gemini-api-key
+    base-url: https://your-llm-gateway.example.com/v1
     model: gemini-2.5-pro
     provider-header: vertex_ai
-  mify:
-    api-key: your-mify-api-key
-    base-url: http://model.mify.ai.srv/v1

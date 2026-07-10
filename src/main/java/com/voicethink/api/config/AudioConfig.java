@@ -45,12 +45,12 @@ public class AudioConfig {
     /**
      * 设备信息API基础URL
      */
-    private String deviceInfoApiUrl = "https://voicethink-app.prodx.xiaomi.com/api/device/info";
+    private String deviceInfoApiUrl = "";
     
     /**
      * 设备列表API基础URL
      */
-    private String deviceListApiUrl = "https://voicethink-app.prodx.xiaomi.com/api/device/list";
+    private String deviceListApiUrl = "";
     
     /**
      * X-Server-Token
@@ -58,9 +58,14 @@ public class AudioConfig {
     private String serverToken = "";
     
     /**
-     * X-Midun-Idc-Token
+     * IDC 访问 Token
      */
-    private String midunIdcToken = "";
+    private String idcToken = "";
+
+    /**
+     * IDC Token 请求头名称
+     */
+    private String idcTokenHeader = "X-Idc-Token";
     
     @Autowired(required = false)
     private RestClient restClient;
@@ -181,7 +186,7 @@ public class AudioConfig {
             String url = deviceInfoApiUrl + "/" + did;
             Map<String, String> headers = new HashMap<>();
             headers.put("X-Server-Token", serverToken);
-            headers.put("X-Midun-Idc-Token", midunIdcToken);
+            headers.put(idcTokenHeader, idcToken);
             headers.put("Content-Type", "application/json");
             
             String response = restClient.get(url, headers);
@@ -263,7 +268,7 @@ public class AudioConfig {
             String url = deviceListApiUrl + "/" + uid;
             Map<String, String> headers = new HashMap<>();
             headers.put("X-Server-Token", serverToken);
-            headers.put("X-Midun-Idc-Token", midunIdcToken);
+            headers.put(idcTokenHeader, idcToken);
             headers.put("Content-Type", "application/json");
             
             String response = restClient.get(url, headers);
